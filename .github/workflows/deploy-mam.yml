@@ -1,0 +1,110 @@
+# Le profil déployé par défaut est celui de la branche choisie dans « Use workflow from » (config/profiles).
+name: Déployer MAM sur un tenant
+
+# Bouton « Run workflow » dans l'onglet Actions du dépôt.
+# Par défaut : SIMULATION, aucune écriture sur le tenant.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Tenant cible (= environnement GitHub contenant ses variables)"
+        type: choice
+        options:
+          - recette
+          - production
+        default: recette
+      mode:
+        description: "simulation = aucune écriture ; application = écrit sur le tenant"
+        type: choice
+        options:
+          - simulation
+          - application
+        default: simulation
+      ca_state:
+        description: "État des règles d'accès conditionnel créées"
+        type: choice
+        options:
+          - ReportOnly
+          - Disabled
+          - Enabled
+        default: ReportOnly
+      update_existing:
+        description: "Réappliquer la configuration sur les objets déjà présents"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write   # jeton OIDC pour la fédération d'identité Entra (aucun secret stocké)
+
+concurrency:
+  group: deploy-mam-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    name: Tests de la configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pester
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.5 -Force -Scope CurrentUser
+          Invoke-Pester ./tests -CI -Output Detailed
+
+  deploy:
+    name: ${{ inputs.mode }} — ${{ inputs.target }}
+    needs: tests
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}   # règles de protection (approbateurs) et variables propres au tenant
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Contrôle des paramètres
+        shell: pwsh
+        env:
+          TENANT_ID: ${{ vars.MAM_TENANT_ID }}
+          CLIENT_ID: ${{ vars.MAM_CLIENT_ID }}
+          CA_STATE: ${{ inputs.ca_state }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if (-not $env:TENANT_ID -or -not $env:CLIENT_ID) {
+            throw "Variables MAM_TENANT_ID et MAM_CLIENT_ID absentes de l'environnement GitHub '${{ inputs.target }}' (voir docs/github-actions.md)."
+          }
+          if ($env:CA_STATE -eq 'Enabled' -and $env:MODE -eq 'application') {
+            "::warning::Les règles d'accès conditionnel seront ACTIVÉES : blocage réel des utilisateurs ciblés."
+          }
+
+      - name: Déploiement
+        shell: pwsh
+        env:
+          MAM_TENANT_ID: ${{ vars.MAM_TENANT_ID }}
+          MAM_CLIENT_ID: ${{ vars.MAM_CLIENT_ID }}
+          MAM_CLOUD: ${{ vars.MAM_CLOUD }}
+          MAM_PROFILE: ${{ vars.MAM_PROFILE }}
+          MAM_CLIENT_SECRET: ${{ secrets.MAM_CLIENT_SECRET }}   # facultatif : repli si la fédération OIDC n'est pas disponible
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_CA_STATE: ${{ inputs.ca_state }}
+          INPUT_UPDATE: ${{ inputs.update_existing }}
+        run: |
+          $p = @{
+            ProfileName            = if ($env:MAM_PROFILE) { $env:MAM_PROFILE } else { (Get-ChildItem ./config/profiles -Filter *.json | Select-Object -First 1).BaseName }
+            TenantId               = $env:MAM_TENANT_ID
+            Cloud                  = if ($env:MAM_CLOUD) { $env:MAM_CLOUD } else { 'Bleu' }
+            ClientId               = $env:MAM_CLIENT_ID
+            Auth                   = if ($env:MAM_CLIENT_SECRET) { 'ClientSecret' } else { 'FederatedGitHub' }
+            ConditionalAccessState = $env:INPUT_CA_STATE
+            ReportPath             = "$env:RUNNER_TEMP/mam-deploy-report.md"
+          }
+          if ($env:INPUT_MODE -eq 'application') { $p.Apply = $true }
+          if ($env:INPUT_UPDATE -eq 'true') { $p.UpdateExisting = $true }
+          ./scripts/Deploy-Mam.ps1 @p
+
+      - name: Rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-${{ inputs.target }}-${{ inputs.mode }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/mam-deploy-report.md
+          if-no-files-found: ignore

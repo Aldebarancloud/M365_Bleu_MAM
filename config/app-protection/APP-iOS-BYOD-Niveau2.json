@@ -1,0 +1,67 @@
+{
+  "@odata.type": "#microsoft.graph.iosManagedAppProtection",
+  "displayName": "APP-iOS-BYOD-Niveau2",
+  "description": "MAM iOS BYOD — cadre de protection des données Microsoft, niveau 2 (protection renforcée des données d'entreprise).",
+  "targetedAppManagementLevels": "unspecified",
+  "periodOnlineBeforeAccessCheck": "PT30M",
+  "periodOfflineBeforeAccessCheck": "PT24H",
+  "periodOfflineBeforeWipeIsEnforced": "P90D",
+  "allowedInboundDataTransferSources": "allApps",
+  "allowedOutboundDataTransferDestinations": "managedApps",
+  "allowedOutboundClipboardSharingLevel": "managedAppsWithPasteIn",
+  "allowedOutboundClipboardSharingExceptionLength": 0,
+  "dataBackupBlocked": true,
+  "saveAsBlocked": true,
+  "allowedDataStorageLocations": [
+    "oneDriveForBusiness",
+    "sharePoint"
+  ],
+  "contactSyncBlocked": false,
+  "printBlocked": false,
+  "managedBrowserToOpenLinksRequired": true,
+  "managedBrowser": "microsoftEdge",
+  "notificationRestriction": "blockOrganizationalData",
+  "organizationalCredentialsRequired": false,
+  "pinRequired": true,
+  "pinCharacterSet": "numeric",
+  "minimumPinLength": 4,
+  "simplePinBlocked": false,
+  "maximumPinRetries": 5,
+  "periodBeforePinReset": "PT0S",
+  "pinRequiredInsteadOfBiometricTimeout": "PT30M",
+  "fingerprintBlocked": false,
+  "disableAppPinIfDevicePinIsSet": false,
+  "deviceComplianceRequired": true,
+  "appActionIfDeviceComplianceRequired": "block",
+  "appActionIfUnableToAuthenticateUser": "block",
+  "filterOpenInToOnlyManagedApps": true,
+  "disableProtectionOfManagedOutboundOpenInData": false,
+  "thirdPartyKeyboardsBlocked": false,
+  "appDataEncryptionType": "whenDeviceLocked",
+  "faceIdBlocked": false,
+  "screenCaptureConfigurationState": "blocked",
+  "genmojiConfigurationState": "notBlocked",
+  "writingToolsConfigurationState": "notBlocked",
+  "minimumRequiredOsVersion": "18.0",
+  "targetApps": {
+    "appGroupType": "selectedPublicApps",
+    "apps": [
+      "com.microsoft.Office.Outlook",
+      "com.microsoft.skype.teams",
+      "com.microsoft.Office.Word",
+      "com.microsoft.Office.Excel",
+      "com.microsoft.Office.Powerpoint",
+      "com.microsoft.skydrive",
+      "com.microsoft.sharepoint",
+      "com.microsoft.msedge",
+      "com.microsoft.onenote",
+      "com.microsoft.officemobile"
+    ]
+  },
+  "assignments": {
+    "include": [
+      "GRP-MAM-Utilisateurs"
+    ],
+    "exclude": []
+  }
+}

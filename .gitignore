@@ -1,0 +1,3 @@
+config/exports/
+*.log
+mam-deploy-report.md

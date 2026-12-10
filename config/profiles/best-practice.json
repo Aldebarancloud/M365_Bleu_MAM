@@ -1,0 +1,38 @@
+{
+  "name": "best-practice",
+  "description": "Bonnes pratiques MAM BYOD : iOS et Android autorisés sous protection des applications (niveau 2), MFA, ActiveSync et authentification héritée bloqués, plateformes non prises en charge bloquées.",
+  "cloud": "Global",
+  "allowedPlatforms": [
+    "iOS",
+    "android"
+  ],
+  "breakGlass": {
+    "groups": [
+      "GRP-BreakGlass"
+    ],
+    "users": []
+  },
+  "groups": [
+    {
+      "displayName": "GRP-MAM-Utilisateurs",
+      "create": true,
+      "description": "Utilisateurs couverts par la protection des applications (démarrer par un pilote)"
+    },
+    {
+      "displayName": "GRP-CA-Exclusions-AuthHeritee",
+      "create": true,
+      "description": "Exclusions temporaires du blocage ActiveSync / authentification héritée"
+    }
+  ],
+  "appProtection": [
+    "app-protection/APP-iOS-BYOD-Niveau2.json",
+    "app-protection/APP-Android-BYOD-Niveau2.json"
+  ],
+  "enrollmentRestrictions": [],
+  "conditionalAccess": [
+    "conditional-access/CA-MAM-01.json",
+    "conditional-access/CA-MAM-02.json",
+    "conditional-access/CA-MAM-03.json",
+    "conditional-access/CA-MAM-04.json"
+  ]
+}

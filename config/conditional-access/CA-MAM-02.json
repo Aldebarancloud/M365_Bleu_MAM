@@ -1,0 +1,32 @@
+{
+  "displayName": "CA-MAM-02 Mobiles (iOS et Android) : exiger une stratégie de protection des applications",
+  "state": "enabledForReportingButNotEnforced",
+  "conditions": {
+    "users": {
+      "includeGroups": [
+        "{{group:GRP-MAM-Utilisateurs}}"
+      ]
+    },
+    "applications": {
+      "includeApplications": [
+        "Office365"
+      ]
+    },
+    "clientAppTypes": [
+      "mobileAppsAndDesktopClients",
+      "browser"
+    ],
+    "platforms": {
+      "includePlatforms": [
+        "iOS",
+        "android"
+      ]
+    }
+  },
+  "grantControls": {
+    "operator": "OR",
+    "builtInControls": [
+      "compliantApplication"
+    ]
+  }
+}

@@ -12,6 +12,20 @@ Déploiement automatisé par **Microsoft Graph** d'une configuration **MAM BYOD*
 
 Cette branche déploie le profil **`android-uniquement`**.
 
+## Documentation
+
+Le **[dossier d'architecture](docs/dossier/README.md)** explique ce que le dépôt déploie et pourquoi :
+
+| Page | Pour |
+| --- | --- |
+| [Architecture](docs/dossier/01-architecture.md) | comprendre les flux entre téléphone, Entra ID, Intune et Microsoft 365 |
+| [Capacités et limites](docs/dossier/02-capacites-et-limites.md) | savoir ce que le MAM protège, et ce qu'il ne fait pas |
+| [Prérequis](docs/dossier/03-prerequis.md) | préparer licences, rôles, groupes et comptes d'urgence |
+| [Configuration déployée](docs/dossier/04-configuration.md) | lire chaque valeur des stratégies et des règles, générée depuis `config/` |
+| [Mise en service](docs/dossier/05-mise-en-service.md) | dérouler simulation, observation, activation et retour arrière |
+| [Recette](docs/dossier/06-recette.md) | tester iOS et Android (T01 à T15) |
+| [Exploitation et Bleu](docs/dossier/07-exploitation-et-bleu.md) | gérer les incidents et valider Bleu |
+
 ## Ce qui est déployé
 
 | Élément | Contenu |
@@ -144,5 +158,5 @@ scripts/                Deploy-Mam.ps1, Export-MamConfig.ps1, Test-MamTenant.ps1
 src/MamDeploy/          module PowerShell (appels Graph, résolution, garde-fous, rapport)
 tests/                  vérifications communes, faux tenant Graph, Pester, test hors ligne
 .github/workflows/      deploy-mam.yml (bouton), ci.yml
-docs/                   github-actions.md, architecture/ (schémas draw.io et SVG)
+docs/                   dossier/ (dossier d'architecture), github-actions.md, architecture/ (schémas draw.io et SVG)
 ```

@@ -30,3 +30,8 @@ jobs:
         run: |
           python3 docs/architecture/build_diagrams.py
           git diff --exit-code -- docs/architecture || { echo "::error::Schémas obsolètes : lancez python3 docs/architecture/build_diagrams.py"; exit 1; }
+
+      - name: Documentation de configuration à jour
+        run: |
+          python3 docs/build_docs.py
+          git diff --exit-code -- docs/dossier || { echo "::error::docs/dossier/04-configuration.md obsolète : lancez python3 docs/build_docs.py"; exit 1; }

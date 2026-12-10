@@ -34,6 +34,14 @@ Les stratégies de protection suivent le **cadre de protection des données Micr
 
 Tous les paramètres sont dans [`config/app-protection`](config/app-protection) et s'ajustent dans les fichiers JSON.
 
+## Architecture
+
+![Architecture de déploiement](docs/architecture/architecture-deploiement.svg)
+
+![Flux d'accès BYOD](docs/architecture/architecture-acces-byod.svg)
+
+Sources modifiables dans draw.io : [`docs/architecture/*.drawio`](docs/architecture), avec les icônes officielles Microsoft intégrées.
+
 ## Garde-fous
 
 - **Simulation par défaut** : rien n'est écrit sans `-Apply` (ou le mode `application` du workflow).
@@ -134,5 +142,5 @@ scripts/                Deploy-Mam.ps1, Export-MamConfig.ps1, Test-MamTenant.ps1
 src/MamDeploy/          module PowerShell (appels Graph, résolution, garde-fous, rapport)
 tests/                  vérifications communes, faux tenant Graph, Pester, test hors ligne
 .github/workflows/      deploy-mam.yml (bouton), ci.yml
-docs/                   github-actions.md
+docs/                   github-actions.md, architecture/ (schémas draw.io et SVG)
 ```

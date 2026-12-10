@@ -36,6 +36,8 @@ Tous les paramètres sont dans [`config/app-protection`](config/app-protection) 
 
 ## Architecture
 
+![Fonctionnement du dépôt](docs/architecture/architecture-depot.svg)
+
 ![Architecture de déploiement](docs/architecture/architecture-deploiement.svg)
 
 ![Flux d'accès BYOD](docs/architecture/architecture-acces-byod.svg)

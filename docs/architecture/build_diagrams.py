@@ -39,9 +39,11 @@ class Diagram:
                                parent=parent, icon=icon, **kw))
         return id
 
-    def edge(self, id, src, dst, label='', color=None, dashed=False, s=(1, .5), t=(0, .5), via=None, sd=(0, 0), td=(0, 0)):
+    def edge(self, id, src, dst, label='', color=None, dashed=False, s=(1, .5), t=(0, .5), via=None, sd=(0, 0), td=(0, 0), lx=None, ly=None):
+        """lx / ly : abscisse (segment horizontal) ou ordonnée (segment vertical) du centre de l'étiquette,
+        pour la placer dans l'espace entre deux cadres plutôt que sur une bordure."""
         self.edges.append(dict(id=id, src=src, dst=dst, label=label, color=color or C['line'],
-                               dashed=dashed, s=s, t=t, via=via or [], sd=sd, td=td))
+                               dashed=dashed, s=s, t=t, via=via or [], sd=sd, td=td, lx=lx, ly=ly))
 
     def cell(self, id):
         return next(c for c in self.cells if c['id'] == id)
@@ -61,6 +63,51 @@ class Diagram:
                 out.append((p[0], q[1]) if e['s'][0] in (0, 1) and len(out) == 1 else (q[0], p[1]))
             out.append(p)
         return out
+
+    def label_point(self, e):
+        """Point d'ancrage de l'étiquette et sa position relative draw.io (-1 = départ, 1 = arrivée)."""
+        pts = self.path(e)
+        segs = list(zip(pts, pts[1:]))
+        length = lambda a, b: abs(a[0] - b[0]) + abs(a[1] - b[1])
+        total = sum(length(a, b) for a, b in segs) or 1
+        target, done = None, 0
+        for a, b in segs:
+            if e['lx'] is not None and a[1] == b[1] and min(a[0], b[0]) <= e['lx'] <= max(a[0], b[0]):
+                target = (e['lx'], a[1]); break
+            if e['ly'] is not None and a[0] == b[0] and min(a[1], b[1]) <= e['ly'] <= max(a[1], b[1]):
+                target = (a[0], e['ly']); break
+            done += length(a, b)
+        if target is None:  # milieu du plus long segment
+            a, b = max(segs, key=lambda sg: length(*sg))
+            done = sum(length(*sg) for sg in segs[:segs.index((a, b))])
+            target = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        else:
+            a = next(sg[0] for sg in segs if (sg[0][1] == sg[1][1] == target[1] and min(sg[0][0], sg[1][0]) <= target[0] <= max(sg[0][0], sg[1][0])) or
+                     (sg[0][0] == sg[1][0] == target[0] and min(sg[0][1], sg[1][1]) <= target[1] <= max(sg[0][1], sg[1][1])))
+        d = done + length(a, target)
+        return target, 2 * d / total - 1
+
+    @staticmethod
+    def label_box(e, pt):
+        lines = e['label'].split('\n')
+        w, h = max(len(l) for l in lines) * 6.4 + 10, 16 * len(lines) + 4
+        return (pt[0] - w / 2, pt[1] - h / 2, w, h)
+
+    def check(self):
+        """Signale les étiquettes de flèches posées sur la bordure d'un cadre."""
+        warn = []
+        for e in self.edges:
+            if not e['label']:
+                continue
+            x, y, w, h = self.label_box(e, self.label_point(e)[0])
+            for c in self.cells:
+                if c['kind'] != 'container':
+                    continue
+                inter = x < c['x'] + c['w'] and x + w > c['x'] and y < c['y'] + c['h'] and y + h > c['y']
+                inside = x >= c['x'] and x + w <= c['x'] + c['w'] and y >= c['y'] + 30 and y + h <= c['y'] + c['h']
+                if inter and not inside:
+                    warn.append('%s : étiquette « %s » sur la bordure de « %s »' % (self.name, e['label'].replace('\n', ' '), c['label']))
+        return warn
 
     # ---- export draw.io -----------------------------------------------------------------
     def to_drawio(self):
@@ -104,9 +151,10 @@ class Diagram:
             st = 'edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=12;strokeWidth=2;endArrow=block;endFill=1;strokeColor=%s;fontColor=%s;labelBackgroundColor=default;exitX=%g;exitY=%g;exitDx=%g;exitDy=%g;entryX=%g;entryY=%g;entryDx=%g;entryDy=%g;%s' % (
                 e['color'], e['color'], e['s'][0], e['s'][1], e['sd'][0], e['sd'][1], e['t'][0], e['t'][1], e['td'][0], e['td'][1], 'dashed=1;' if e['dashed'] else '')
             pts = ''.join('<mxPoint x="%g" y="%g"/>' % p for p in self.path(e)[1:-1])
-            geo = '<mxGeometry relative="1" as="geometry">%s</mxGeometry>' % ('<Array as="points">%s</Array>' % pts if pts else '')
+            rel = self.label_point(e)[1] if e['label'] else 0
+            geo = '<mxGeometry x="%.4f" relative="1" as="geometry">%s</mxGeometry>' % (rel, '<Array as="points">%s</Array>' % pts if pts else '')
             rows.append('<mxCell id="%s" value="%s" style="%s" edge="1" parent="1" source="%s" target="%s">%s</mxCell>'
-                        % (e['id'], esc(html.escape(e['label'])), esc(st), e['src'], e['dst'], geo))
+                        % (e['id'], esc(html.escape(e['label']).replace('\n', '<br>')), esc(st), e['src'], e['dst'], geo))
         model = ('<mxGraphModel dx="%d" dy="%d" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="%d" pageHeight="%d" math="0" shadow="0" adaptiveColors="auto"><root>%s</root></mxGraphModel>'
                  % (self.w, self.h, self.w, self.h, ''.join(rows)))
         return '<mxfile host="build_diagrams.py" type="device"><diagram id="%s" name="%s">%s</diagram></mxfile>\n' % (self.name, esc(self.title), model)
@@ -174,15 +222,9 @@ class Diagram:
             o.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="2"%s marker-end="url(#a%s)"/>'
                      % (' '.join('%g,%g' % p for p in pts), e['color'], ' stroke-dasharray="7 5"' if e['dashed'] else '', key))
             if e['label']:
-                seg = max(zip(pts, pts[1:]), key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
-                mx, my = (seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2
-                lines = e['label'].split('\n')
-                wmax = max(len(l) for l in lines) * 6.4 + 10
-                hh = 16 * len(lines) + 4
-                vertical = seg[0][0] == seg[1][0]
-                ly = my - hh / 2 if vertical else my - hh - 3
-                o.append('<rect x="%g" y="%g" width="%g" height="%g" fill="#FFFFFF" opacity="0.92"/>' % (mx - wmax / 2, ly, wmax, hh))
-                o.append(text(mx, ly + 13, lines, 12, color=e['color'])[0])
+                x, y, w, h = self.label_box(e, self.label_point(e)[0])
+                o.append('<rect x="%g" y="%g" width="%g" height="%g" fill="#FFFFFF" opacity="0.95"/>' % (x, y, w, h))
+                o.append(text(x + w / 2, y + 14, e['label'].split('\n'), 12, color=e['color'])[0])
         o.append('</svg>\n')
         return ''.join(o)
 
@@ -193,16 +235,72 @@ class Diagram:
 
 
 # ============================================================================== Schémas
+def repository(sc):
+    d = Diagram('architecture-depot', 'Fonctionnement du dépôt : du scénario au tenant', 1200, 860)
+    d.add('repo', 'container', 40, 70, 1120, 150, 'Dépôt GitHub M365_Bleu_MAM — une branche par scénario', fill='#F6F8FA', stroke='#D0D7DE')
+    branches = [('main', 'both', 'iOS et Android autorisés', 'profil best-practice · CA-MAM-01 à 04'),
+                ('ios-uniquement', 'ios', 'iOS seul, Android bloqué', 'profil ios-uniquement · CA-MAM-01 à 05'),
+                ('android-uniquement', 'android', 'Android seul, iOS bloqué', 'profil android-uniquement · CA-MAM-01 à 05')]
+    for i, (name, key, l1, l2) in enumerate(branches):
+        cur = key == sc
+        d.add('b%d' % i, 'box', 80 + i * 360, 112, 320, 84, name + ('  (cette branche)' if cur else ''), l1 + '\n' + l2, parent='repo',
+              fill='#E6F4EA' if cur else '#FFFFFF', stroke='#1E7F3E' if cur else '#D0D7DE')
+
+    d.add('gha', 'container', 40, 270, 780, 300, 'GitHub Actions — bouton Run workflow (deploy-mam.yml)', fill='#F6F8FA', stroke='#D0D7DE')
+    d.add('run', 'box', 70, 309, 150, 72, '▶ Run workflow', 'sur la branche\ndu scénario', parent='gha', fill='#E6F4EA', stroke='#1E7F3E')
+    d.add('tests', 'box', 260, 309, 140, 72, 'Job tests', 'Pester', parent='gha', fill='#FFFFFF', stroke='#D0D7DE')
+    d.add('env', 'box', 440, 309, 190, 72, 'Environnement GitHub', 'recette ou production\napprobateurs, variables', parent='gha', fill='#FFFFFF', stroke='#D0D7DE')
+    d.add('deploy', 'icon', 690, 320, 64, 51, 'Job deploy', 'Deploy-Mam.ps1\nrapport en artefact', parent='gha', icon='azure2_general_Powershell.svg')
+    d.add('inputs', 'note', 70, 445, 560, 110, '\n'.join([
+        '# Paramètres du bouton Run workflow',
+        'target : recette | production',
+        'mode : simulation (par défaut, aucune écriture) | application',
+        'ca_state : ReportOnly (par défaut) | Disabled | Enabled',
+        'update_existing : réappliquer sur les objets déjà présents']), parent='gha', fill='#FFFFFF', stroke='#D0D7DE')
+
+    d.add('ci', 'container', 860, 270, 300, 300, 'CI à chaque push (ci.yml)', fill='#F6F8FA', stroke='#D0D7DE')
+    d.add('cin', 'note', 880, 312, 260, 140, '\n'.join([
+        '# Contrôles sur les 3 branches',
+        'Analyse PSScriptAnalyzer',
+        'Tests Pester, Graph simulé',
+        'Profil et JSON valides',
+        'Aucune donnée propre à un tenant',
+        'Schémas d\'architecture à jour']), parent='ci', fill='#FFFFFF', stroke='#D0D7DE')
+
+    d.add('ad', 'container', 40, 620, 380, 170, 'Microsoft Entra ID')
+    d.add('app', 'icon', 200, 666, 56, 57, 'GH-MAM-Deploy', 'fédération OIDC\naucun secret stocké', parent='ad', icon='azure2_identity_App_Registrations.svg')
+    d.add('graph', 'bar', 460, 660, 300, 70, 'Microsoft Graph', 'Global ou Bleu')
+    d.add('tn', 'container', 800, 620, 360, 170, 'Tenants cibles')
+    d.add('rec', 'box', 820, 660, 150, 70, '1. Recette', 'simulation puis\napplication', parent='tn')
+    d.add('prod', 'box', 990, 660, 150, 70, '2. Production', 'après validation\nen recette', parent='tn')
+
+    d.add('legend', 'note', 40, 806, 1120, 40,
+          '# Garde-fous : simulation par défaut · production soumise aux approbateurs de l\'environnement · règles en rapport uniquement · brise-glace exclu',
+          fill='#F3F7FF', stroke='#C9D7F2')
+
+    d.edge('r1', 'repo', 'run', '', s=((145 - 40) / 1120, 1), t=(.5, 0))
+    d.edge('r2', 'repo', 'ci', '', s=((1010 - 40) / 1120, 1), t=(.5, 0))
+    d.edge('p1', 'run', 'tests', '', s=(1, .5), t=(0, .5))
+    d.edge('p2', 'tests', 'env', '', s=(1, .5), t=(0, .5))
+    d.edge('p3', 'env', 'deploy', '', s=(1, .5), t=(0, .5))
+    d.edge('o1', 'deploy', 'app', 'jeton OIDC', s=(.5, 1), t=(.5, 0), sd=(-10, 70), via=[(712, 595), (228, 595)], lx=470)
+    d.edge('o2', 'deploy', 'graph', '', s=(.5, 1), t=((742 - 460) / 300, 0), sd=(10, 70))
+    d.edge('o3', 'app', 'graph', 'jeton', s=(1, .5), t=(0, .5), lx=330)
+    d.edge('o4', 'graph', 'rec', '', s=(1, .5), t=(0, .5))
+    d.edge('o5', 'graph', 'prod', '', s=(.5, 1), t=(.5, 1), via=[(610, 772), (1065, 772)])
+    return d
+
+
 def deployment(rules, sc):
     d = Diagram('architecture-deploiement', 'Architecture de déploiement automatisé (Microsoft Graph)', 1200, 760)
-    d.add('gh', 'container', 40, 70, 470, 200, 'GitHub', fill='#F6F8FA', stroke='#D0D7DE')
-    d.add('repo', 'icon', 80, 120, 56, 45, 'Dépôt', 'config/ · scripts/\nsrc/MamDeploy', parent='gh', icon='azure2_general_Code.svg')
-    d.add('wf', 'box', 230, 115, 250, 70, 'Workflow deploy-mam.yml', 'Run workflow · simulation / application\napprobation de l\'environnement', parent='gh', fill='#FFFFFF', stroke='#D0D7DE')
-    d.add('ad', 'container', 550, 70, 300, 200, 'Microsoft Entra ID')
+    d.add('gh', 'container', 40, 70, 440, 200, 'GitHub', fill='#F6F8FA', stroke='#D0D7DE')
+    d.add('repo', 'icon', 70, 120, 56, 45, 'Dépôt', 'config/ · scripts/\nsrc/MamDeploy', parent='gh', icon='azure2_general_Code.svg')
+    d.add('wf', 'box', 190, 115, 270, 70, 'Workflow deploy-mam.yml', 'Run workflow · simulation / application\napprobation de l\'environnement', parent='gh', fill='#FFFFFF', stroke='#D0D7DE')
+    d.add('ad', 'container', 560, 70, 280, 200, 'Microsoft Entra ID')
     d.add('app', 'icon', 600, 120, 56, 57, 'GH-MAM-Deploy', 'identifiant fédéré', parent='ad', icon='azure2_identity_App_Registrations.svg')
-    d.add('aad', 'icon', 750, 120, 56, 51, 'Jeton Graph', 'permissions\napplication', parent='ad', icon='azure2_identity_Azure_Active_Directory.svg')
-    d.add('adm', 'container', 890, 70, 270, 200, 'Poste d\'administration')
-    d.add('ps', 'icon', 990, 120, 64, 51, 'Deploy-Mam.ps1', 'PowerShell 7\nConnect-MgGraph', parent='adm', icon='azure2_general_Powershell.svg')
+    d.add('aad', 'icon', 740, 120, 56, 51, 'Jeton Graph', 'permissions\napplication', parent='ad', icon='azure2_identity_Azure_Active_Directory.svg')
+    d.add('adm', 'container', 880, 70, 280, 200, 'Poste d\'administration')
+    d.add('ps', 'icon', 988, 120, 64, 51, 'Deploy-Mam.ps1', 'PowerShell 7\nConnect-MgGraph', parent='adm', icon='azure2_general_Powershell.svg')
 
     d.add('graph', 'bar', 40, 330, 1120, 56, 'Microsoft Graph', 'Global : graph.microsoft.com   ·   Bleu : graph.svc.sovcloud.fr   ·   v1.0 et beta')
 
@@ -216,11 +314,11 @@ def deployment(rules, sc):
           '# Garde-fous : simulation par défaut · règles créées en rapport uniquement · groupe brise-glace exclu de chaque règle · idempotent (objet existant inchangé)',
           fill='#F3F7FF', stroke='#C9D7F2')
 
-    d.edge('e1', 'wf', 'app', 'jeton OIDC', s=(1, .45), t=(0, .5))
+    d.edge('e1', 'wf', 'app', 'jeton\nOIDC', s=(1, .45), t=(0, .5), lx=520)
     d.edge('e2', 'app', 'aad', 'échange', s=(1, .5), t=(0, .5))
-    d.edge('e3', 'aad', 'graph', 'jeton', s=(.5, 1), t=((778 - 40) / 1120, 0), sd=(0, 58))
-    d.edge('e4', 'wf', 'graph', 'appels REST', s=(.5, 1), t=((355 - 40) / 1120, 0))
-    d.edge('e5', 'ps', 'graph', 'SDK Graph', s=(.5, 1), t=((1022 - 40) / 1120, 0), sd=(0, 58))
+    d.edge('e3', 'aad', 'graph', 'jeton', s=(.5, 1), t=((768 - 40) / 1120, 0), sd=(0, 58), ly=300)
+    d.edge('e4', 'wf', 'graph', 'appels REST', s=(.5, 1), t=((325 - 40) / 1120, 0), ly=300)
+    d.edge('e5', 'ps', 'graph', 'SDK Graph', s=(.5, 1), t=((1020 - 40) / 1120, 0), sd=(0, 58), ly=300)
     for i, t in enumerate(('grp', 'app_p', 'enr', 'ca')):
         c = d.cell(t)
         rel = (c['x'] + c['w'] / 2 - 40) / 1120
@@ -231,18 +329,18 @@ def deployment(rules, sc):
 def access(sc):
     names = {'both': 'iOS et Android', 'ios': 'iOS uniquement', 'android': 'Android uniquement'}
     d = Diagram('architecture-acces-byod', 'Accès BYOD aux données Microsoft 365 — %s' % names[sc], 1200, 760)
-    d.add('dev', 'container', 40, 70, 330, 620, 'Appareils personnels (BYOD)')
+    d.add('dev', 'container', 40, 70, 300, 620, 'Appareils personnels (BYOD)')
     ios_ok, and_ok = sc in ('both', 'ios'), sc in ('both', 'android')
-    d.add('iph', 'icon', 280, 190, 54, 54, 'iPhone / iPad', 'Outlook, Teams, Edge…' if ios_ok else 'plateforme non autorisée',
+    d.add('iph', 'icon', 250, 190, 54, 54, 'iPhone / iPad', 'Outlook, Teams, Edge…' if ios_ok else 'plateforme non autorisée',
           parent='dev', icon='azure2_intune_Device_Security_Apple.svg', labelpos='left')
-    d.add('andr', 'icon', 280, 310, 54, 54, 'Android', 'Outlook, Teams, Edge…' if and_ok else 'plateforme non autorisée',
+    d.add('andr', 'icon', 250, 310, 54, 54, 'Android', 'Outlook, Teams, Edge…' if and_ok else 'plateforme non autorisée',
           parent='dev', icon='azure2_intune_Device_Security_Google.svg', labelpos='left')
-    d.add('eas', 'icon', 290, 430, 36, 60, 'Mail natif, ActiveSync', 'applications non protégées', parent='dev', icon='azure2_general_Mobile.svg', labelpos='left')
-    d.add('unk', 'icon', 286, 545, 43, 51, 'Autre plateforme', 'non prise en charge', parent='dev', icon='azure2_general_Globe_Error.svg', labelpos='left')
+    d.add('eas', 'icon', 259, 430, 36, 60, 'Mail natif, ActiveSync', 'applications non protégées', parent='dev', icon='azure2_general_Mobile.svg', labelpos='left')
+    d.add('unk', 'icon', 255, 545, 43, 51, 'Autre plateforme', 'non prise en charge', parent='dev', icon='azure2_general_Globe_Error.svg', labelpos='left')
 
-    d.add('entra', 'container', 450, 70, 330, 450, 'Microsoft Entra ID')
-    d.add('ca', 'icon', 492, 112, 40, 48, 'Accès conditionnel', 'groupe brise-glace exclu', parent='entra', icon='azure2_security_Conditional_Access.svg', labelpos='right')
-    d.add('mfa', 'icon', 704, 104, 40, 40, 'MFA', '', parent='entra', icon='azure2_identity_Multi_Factor_Authentication.svg')
+    d.add('entra', 'container', 460, 70, 320, 450, 'Microsoft Entra ID')
+    d.add('ca', 'icon', 500, 112, 40, 48, 'Accès conditionnel', 'groupe brise-glace exclu', parent='entra', icon='azure2_security_Conditional_Access.svg', labelpos='right')
+    d.add('mfa', 'icon', 712, 104, 40, 40, 'MFA', '', parent='entra', icon='azure2_identity_Multi_Factor_Authentication.svg')
     plat = {'both': 'iOS et Android', 'ios': 'iOS', 'android': 'Android'}[sc]
     rules = ['# Règles d\'accès conditionnel', 'CA-MAM-01  MFA pour tous',
              'CA-MAM-02  %s : stratégie de' % plat, '> protection des applications exigée',
@@ -250,29 +348,29 @@ def access(sc):
              'CA-MAM-04  plateformes non prises', '> en charge : bloquées']
     if sc != 'both':
         rules += ['CA-MAM-05  %s : bloqué pour tous' % ('Android' if sc == 'ios' else 'iOS')]
-    d.add('rules', 'note', 470, 180, 290, 320, '\n'.join(rules), parent='entra', fill='#FFFFFF', stroke='#C9D7F2')
+    d.add('rules', 'note', 480, 180, 280, 320, '\n'.join(rules), parent='entra', fill='#FFFFFF', stroke='#C9D7F2')
 
-    d.add('m365', 'container', 860, 180, 300, 320, 'Microsoft 365')
-    d.add('exo', 'box', 890, 230, 240, 56, 'Exchange Online', 'messagerie, calendrier', parent='m365')
-    d.add('spo', 'box', 890, 320, 240, 56, 'SharePoint et OneDrive', 'fichiers', parent='m365')
-    d.add('teams', 'box', 890, 410, 240, 56, 'Microsoft Teams', 'conversations, réunions', parent='m365')
+    d.add('m365', 'container', 880, 180, 280, 320, 'Microsoft 365')
+    d.add('exo', 'box', 905, 230, 230, 56, 'Exchange Online', 'messagerie, calendrier', parent='m365')
+    d.add('spo', 'box', 905, 320, 230, 56, 'SharePoint et OneDrive', 'fichiers', parent='m365')
+    d.add('teams', 'box', 905, 410, 230, 56, 'Microsoft Teams', 'conversations, réunions', parent='m365')
 
-    d.add('intune', 'container', 450, 590, 710, 100, 'Microsoft Intune — protection des applications (MAM sans inscription)')
+    d.add('intune', 'container', 460, 590, 700, 100, 'Microsoft Intune — protection des applications (MAM sans inscription)')
     apps = {'both': 'APP-iOS-BYOD-Niveau2  ·  APP-Android-BYOD-Niveau2', 'ios': 'APP-iOS-BYOD-Niveau2', 'android': 'APP-Android-BYOD-Niveau2'}[sc]
     extra = {'both': '', 'ios': '  ·  inscription Android bloquée', 'android': '  ·  inscription iOS bloquée'}[sc]
-    d.add('app', 'icon', 480, 626, 50, 50, apps, 'PIN, copier-coller limité, enregistrement OneDrive/SharePoint, capture bloquée' + extra,
+    d.add('app', 'icon', 490, 626, 50, 50, apps, 'PIN, copier-coller limité, enregistrement OneDrive/SharePoint, capture bloquée' + extra,
           parent='intune', icon='azure2_intune_Client_Apps.svg', labelpos='right')
 
-    rx = 470
+    gap = 400  # centre de l'espace entre les appareils et Entra ID
     def dev_edge(id, src, ok, label_ok, label_ko):
         c = d.cell(src); y = c['y'] + c['h'] / 2
-        d.edge(id, src, 'rules', label_ok if ok else label_ko, C['ok'] if ok else C['ko'], s=(1, .5), t=(0, (y - 180) / 320))
-    dev_edge('e_ios', 'iph', ios_ok, 'MFA + app protégée', 'bloqué (CA-MAM-05)')
-    dev_edge('e_and', 'andr', and_ok, 'MFA + app protégée', 'bloqué (CA-MAM-05)')
-    dev_edge('e_eas', 'eas', False, '', 'bloqué (CA-MAM-03)')
-    d.edge('e_unk', 'unk', 'rules', 'bloqué (CA-MAM-04)', C['ko'], s=(1, .5), t=(.3, 1), via=[(557, 570.5)])
-    d.edge('e_ok', 'rules', 'm365', 'accès accordé', C['ok'], s=(1, .5), t=(0, .5))
-    d.edge('e_pol', 'app', 'dev', 'stratégies APP', C['policy'], dashed=True, s=(0, .5), t=(1, (651 - 70) / 620))
+        d.edge(id, src, 'rules', label_ok if ok else label_ko, C['ok'] if ok else C['ko'], s=(1, .5), t=(0, (y - 180) / 320), lx=gap)
+    dev_edge('e_ios', 'iph', ios_ok, 'MFA +\napp protégée', 'bloqué\n(CA-MAM-05)')
+    dev_edge('e_and', 'andr', and_ok, 'MFA +\napp protégée', 'bloqué\n(CA-MAM-05)')
+    dev_edge('e_eas', 'eas', False, '', 'bloqué\n(CA-MAM-03)')
+    d.edge('e_unk', 'unk', 'rules', 'bloqué\n(CA-MAM-04)', C['ko'], s=(1, .5), t=(.3, 1), via=[(564, 570.5)], lx=gap)
+    d.edge('e_ok', 'rules', 'm365', 'accès\naccordé', C['ok'], s=(1, .5), t=(0, .5), lx=830)
+    d.edge('e_pol', 'app', 'dev', 'stratégies\nAPP', C['policy'], dashed=True, s=(0, .5), t=(1, (651 - 70) / 620), lx=gap)
     d.add('legend', 'note', 40, 706, 1120, 40,
           '# Légende : vert = accès accordé si les conditions sont remplies · rouge = bloqué · violet pointillé = stratégie appliquée aux applications protégées',
           fill='#F3F7FF', stroke='#C9D7F2')
@@ -289,9 +387,14 @@ def main():
         allowed = set(prof['allowedPlatforms'])
         sc = 'both' if allowed == {'iOS', 'android'} else ('ios' if allowed == {'iOS'} else 'android')
     rules = 'CA-MAM-01 à 04' if sc == 'both' else 'CA-MAM-01 à 05'
-    for dgm in (deployment(rules, sc), access(sc)):
+    problems = []
+    for dgm in (repository(sc), deployment(rules, sc), access(sc)):
         dgm.save(HERE)
         print('écrit :', dgm.name, '(.drawio, .svg)')
+        problems += dgm.check()
+    for w in problems:
+        print('attention :', w)
+    raise SystemExit(1 if problems else 0)
 
 
 if __name__ == '__main__':

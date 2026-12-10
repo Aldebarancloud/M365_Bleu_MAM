@@ -10,7 +10,7 @@ Set-StrictMode -Version 1.0   # 1.0 : les clés JSON facultatives absentes valen
 # ------------------------------------------------------------------ Clouds
 $script:Clouds = @{
     Global = @{ Graph = 'https://graph.microsoft.com';   Login = 'https://login.microsoftonline.com'; MgEnvironment = 'Global' }
-    Bleu   = @{ Graph = 'https://graph.svc.sovcloud.fr'; Login = 'https://login.sovcloud-identity.fr'; MgEnvironment = 'Bleu' }
+    Bleu   = @{ Graph = 'https://graph.svc.sovcloud.fr'; Login = 'https://login.sovcloud-identity.fr'; MgEnvironment = 'BleuCloud' }
 }
 
 $script:Session = $null      # @{ Mode; GraphBase; Token; TenantId; Cloud }
@@ -35,8 +35,10 @@ $script:ReadOnlyFields = @(
 
 # ------------------------------------------------------------------ Connexion
 function Get-MamCloud {
+    <# 'BleuCloud' (nom de l'environnement Graph PowerShell) est accepté comme synonyme de 'Bleu'. #>
     [CmdletBinding()]
-    param([ValidateSet('Global', 'Bleu')][string]$Name = 'Bleu')
+    param([ValidateSet('Global', 'Bleu', 'BleuCloud')][string]$Name = 'Bleu')
+    if ($Name -eq 'BleuCloud') { $Name = 'Bleu' }
     $script:Clouds[$Name]
 }
 
@@ -73,7 +75,7 @@ function Connect-MamTenant {
     #>
     [CmdletBinding()]
     param(
-        [ValidateSet('Global', 'Bleu')][string]$Cloud = 'Bleu',
+        [ValidateSet('Global', 'Bleu', 'BleuCloud')][string]$Cloud = 'Bleu',
         [Parameter(Mandatory)][string]$TenantId,
         [ValidateSet('Existing', 'Interactive', 'ClientSecret', 'FederatedGitHub', 'AccessToken')][string]$Auth = 'Existing',
         [string]$ClientId,
@@ -83,6 +85,7 @@ function Connect-MamTenant {
         [string]$LoginEndpoint,
         [string]$FederationAudience = 'api://AzureADTokenExchange'
     )
+    if ($Cloud -eq 'BleuCloud') { $Cloud = 'Bleu' }
     $c = Get-MamCloud $Cloud
     $graph = if ($GraphEndpoint) { $GraphEndpoint.TrimEnd('/') } else { $c.Graph }
     $login = if ($LoginEndpoint) { $LoginEndpoint.TrimEnd('/') } else { $c.Login }
@@ -92,13 +95,23 @@ function Connect-MamTenant {
             $ctx = Get-MgContext -ErrorAction SilentlyContinue
             if (-not $ctx) { throw "Aucune session Connect-MgGraph ouverte. Connectez-vous ou utilisez -Auth Interactive." }
             if ($ctx.TenantId -ne $TenantId) { throw "La session Graph ouverte vise le tenant $($ctx.TenantId), pas $TenantId." }
+            $mgEnv = if ($ctx.Environment) { Get-MgEnvironment -Name $ctx.Environment -ErrorAction SilentlyContinue }
+            if ($mgEnv -and $mgEnv.GraphEndpoint -and $mgEnv.GraphEndpoint.TrimEnd('/') -ne $graph) {
+                throw "La session Graph ouverte utilise l'environnement '$($ctx.Environment)' ($($mgEnv.GraphEndpoint)), pas $Cloud ($graph). Reconnectez-vous avec Connect-MgGraph -Environment $($c.MgEnvironment)."
+            }
             $script:Session = @{ Mode = 'Sdk'; GraphBase = $graph; TenantId = $TenantId; Cloud = $Cloud; Account = $ctx.Account }
         }
         'Interactive' {
+            # BleuCloud est intégré à Microsoft.Graph.Authentication 2.36.1+ ; ajouté ici pour les versions antérieures.
             if ($Cloud -ne 'Global' -and -not (Get-MgEnvironment -Name $c.MgEnvironment -ErrorAction SilentlyContinue)) {
                 Add-MgEnvironment -Name $c.MgEnvironment -AzureADEndpoint $login -GraphEndpoint $graph | Out-Null
             }
-            Connect-MgGraph -Environment $c.MgEnvironment -TenantId $TenantId -Scopes $script:Scopes -NoWelcome -ErrorAction Stop
+            $cn = @{ Environment = $c.MgEnvironment; TenantId = $TenantId; Scopes = $script:Scopes; NoWelcome = $true; ErrorAction = 'Stop' }
+            if ($ClientId) { $cn.ClientId = $ClientId }
+            elseif ($Cloud -ne 'Global') {
+                throw "Bleu n'accepte pas l'application Microsoft Graph PowerShell par défaut : passez -ClientId (application inscrite dans votre tenant Bleu)."
+            }
+            Connect-MgGraph @cn
             $script:Session = @{ Mode = 'Sdk'; GraphBase = $graph; TenantId = $TenantId; Cloud = $Cloud; Account = (Get-MgContext).Account }
         }
         'AccessToken' {

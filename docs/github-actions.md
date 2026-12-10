@@ -49,7 +49,7 @@ Dans le dépôt, ouvrez **Settings** › **Environments** › **New environment*
 | --- | --- |
 | `MAM_TENANT_ID` | ID du tenant |
 | `MAM_CLIENT_ID` | ID d'application de `GH-MAM-Deploy` |
-| `MAM_CLOUD` | `Global` (Microsoft 365 public) ou `Bleu` |
+| `MAM_CLOUD` | `Global` (Microsoft 365 public) ou `Bleu` (environnement Graph PowerShell `BleuCloud`) |
 | `MAM_PROFILE` | facultatif : nom d'un profil de `config/profiles` (par défaut, celui de la branche) |
 
 Recommandé pour `production` : **Required reviewers** (approbation avant chaque run) et **Deployment branches** limitées aux branches de scénario.

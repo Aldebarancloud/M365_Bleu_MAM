@@ -25,7 +25,7 @@
 param(
     [Parameter(Mandatory)][Alias('Profile')][string]$ProfileName,   # nom d'un profil de config/profiles ou chemin d'un fichier profil
     [Parameter(Mandatory)][string]$TenantId,
-    [ValidateSet('Global', 'Bleu')][string]$Cloud,                # par défaut : valeur « cloud » du profil
+    [ValidateSet('Global', 'Bleu', 'BleuCloud')][string]$Cloud,                # par défaut : valeur « cloud » du profil
     [ValidateSet('Existing', 'Interactive', 'ClientSecret', 'FederatedGitHub', 'AccessToken')][string]$Auth = 'Existing',
     [string]$ClientId,
     [securestring]$ClientSecret,

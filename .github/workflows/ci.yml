@@ -25,3 +25,8 @@ jobs:
           $issues | Format-Table -AutoSize
           if ($issues | Where-Object Severity -eq 'Error') { throw 'PSScriptAnalyzer : erreurs détectées.' }
           Invoke-Pester ./tests -CI -Output Detailed
+
+      - name: Schémas d'architecture à jour
+        run: |
+          python3 docs/architecture/build_diagrams.py
+          git diff --exit-code -- docs/architecture || { echo "::error::Schémas obsolètes : lancez python3 docs/architecture/build_diagrams.py"; exit 1; }

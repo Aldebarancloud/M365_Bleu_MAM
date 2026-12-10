@@ -1,0 +1,13 @@
+{
+  "@odata.type": "#microsoft.graph.deviceEnrollmentPlatformRestrictionConfiguration",
+  "displayName": "RESTR-Bloquer-iOS",
+  "description": "Bloque l'inscription Intune iOS/iPadOS. Cohérent avec CA-MAM-05.",
+  "platformType": "ios",
+  "platformRestriction": {
+    "platformBlocked": true,
+    "personalDeviceEnrollmentBlocked": true
+  },
+  "assignments": {
+    "allLicensedUsers": true
+  }
+}

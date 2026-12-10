@@ -1,4 +1,4 @@
-# M365_Bleu_MAM — bonnes pratiques, iOS et Android autorisés
+# M365_Bleu_MAM — Android uniquement, iOS bloqué
 
 Déploiement automatisé par **Microsoft Graph** d'une configuration **MAM BYOD** (protection des applications Intune sans inscription des appareils) et de l'**accès conditionnel** associé, sur Microsoft 365 public ou sur **Bleu** (cloud de confiance).
 
@@ -10,18 +10,18 @@ Déploiement automatisé par **Microsoft Graph** d'une configuration **MAM BYOD*
 | `ios-uniquement` | **iOS** autorisé, Android bloqué (accès et inscription) | `ios-uniquement` |
 | `android-uniquement` | **Android** autorisé, iOS bloqué (accès et inscription) | `android-uniquement` |
 
-Cette branche déploie le profil **`best-practice`**.
+Cette branche déploie le profil **`android-uniquement`**.
 
 ## Ce qui est déployé
 
 | Élément | Contenu |
 | --- | --- |
-| Plateformes autorisées | iOS et Android |
+| Plateformes autorisées | Android |
 | Groupes | `GRP-MAM-Utilisateurs` (cible, à alimenter par vagues), `GRP-CA-Exclusions-AuthHeritee` (exclusions temporaires) ; `GRP-BreakGlass` doit exister |
-| Protection des applications | APP-iOS-BYOD-Niveau2, APP-Android-BYOD-Niveau2 |
-| Accès conditionnel | CA-MAM-01 MFA (tous) · CA-MAM-02 iOS et Android : protection des applications exigée · CA-MAM-03 ActiveSync et authentification héritée bloqués · CA-MAM-04 plateformes non prises en charge bloquées |
-| Plateforme bloquée | — |
-| Restrictions d'inscription | — |
+| Protection des applications | APP-Android-BYOD-Niveau2 |
+| Accès conditionnel | CA-MAM-01 MFA (tous) · CA-MAM-02 Android : protection des applications exigée · CA-MAM-03 ActiveSync et authentification héritée bloqués · CA-MAM-04 plateformes non prises en charge bloquées · CA-MAM-05 iOS bloqué |
+| Plateforme bloquée | iOS/iPadOS (CA-MAM-05, tous les utilisateurs sauf brise-glace) |
+| Restrictions d'inscription | iOS/iPadOS bloqué |
 
 Les stratégies de protection suivent le **cadre de protection des données Microsoft, niveau 2** :
 - code PIN de 4 chiffres ; Face ID, Touch ID ou biométrie autorisés ;
@@ -52,10 +52,10 @@ Prérequis : PowerShell 7.2 ou plus récent, et le module `Microsoft.Graph.Authe
 ./scripts/Test-MamTenant.ps1 -TenantId <tenant-id> -Cloud Bleu -Auth Existing
 
 # 2. Simuler le déploiement depuis un poste déjà connecté à Graph
-./scripts/Deploy-Mam.ps1 -ProfileName best-practice -TenantId <tenant-id> -Cloud Bleu -Auth Existing
+./scripts/Deploy-Mam.ps1 -ProfileName android-uniquement -TenantId <tenant-id> -Cloud Bleu -Auth Existing
 
 # 3. Appliquer (règles en rapport uniquement)
-./scripts/Deploy-Mam.ps1 -ProfileName best-practice -TenantId <tenant-id> -Cloud Bleu -Auth Existing -Apply
+./scripts/Deploy-Mam.ps1 -ProfileName android-uniquement -TenantId <tenant-id> -Cloud Bleu -Auth Existing -Apply
 ```
 
 `-Cloud` : `Global` (Microsoft 365 public) ou `Bleu`.

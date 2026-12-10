@@ -1,5 +1,5 @@
 {
-  "displayName": "CA-MAM-02 Mobiles (iOS et Android) : exiger une stratégie de protection des applications",
+  "displayName": "CA-MAM-02 iOS : exiger une stratégie de protection des applications",
   "state": "enabledForReportingButNotEnforced",
   "conditions": {
     "users": {
@@ -18,8 +18,7 @@
     ],
     "platforms": {
       "includePlatforms": [
-        "iOS",
-        "android"
+        "iOS"
       ]
     }
   },

@@ -1,0 +1,13 @@
+{
+  "@odata.type": "#microsoft.graph.deviceEnrollmentPlatformRestrictionConfiguration",
+  "displayName": "RESTR-Bloquer-Android-Enterprise",
+  "description": "Bloque l'inscription Intune Android Enterprise. Cohérent avec CA-MAM-05.",
+  "platformType": "androidForWork",
+  "platformRestriction": {
+    "platformBlocked": true,
+    "personalDeviceEnrollmentBlocked": true
+  },
+  "assignments": {
+    "allLicensedUsers": true
+  }
+}

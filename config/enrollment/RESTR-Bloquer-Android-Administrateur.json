@@ -1,0 +1,13 @@
+{
+  "@odata.type": "#microsoft.graph.deviceEnrollmentPlatformRestrictionConfiguration",
+  "displayName": "RESTR-Bloquer-Android-Administrateur",
+  "description": "Bloque l'inscription Intune Android administrateur d'appareils. Cohérent avec CA-MAM-05.",
+  "platformType": "android",
+  "platformRestriction": {
+    "platformBlocked": true,
+    "personalDeviceEnrollmentBlocked": true
+  },
+  "assignments": {
+    "allLicensedUsers": true
+  }
+}

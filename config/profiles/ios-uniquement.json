@@ -1,10 +1,9 @@
 {
-  "name": "best-practice",
-  "description": "Bonnes pratiques MAM BYOD : iOS et Android autorisés sous protection des applications (niveau 2), MFA, ActiveSync et authentification héritée bloqués, plateformes non prises en charge bloquées.",
+  "name": "ios-uniquement",
+  "description": "MAM BYOD iOS uniquement : iOS sous protection des applications (niveau 2), Android bloqué (accès et inscription), MFA, ActiveSync et authentification héritée bloqués.",
   "cloud": "Global",
   "allowedPlatforms": [
-    "iOS",
-    "android"
+    "iOS"
   ],
   "breakGlass": {
     "groups": [
@@ -25,14 +24,17 @@
     }
   ],
   "appProtection": [
-    "app-protection/APP-iOS-BYOD-Niveau2.json",
-    "app-protection/APP-Android-BYOD-Niveau2.json"
+    "app-protection/APP-iOS-BYOD-Niveau2.json"
   ],
-  "enrollmentRestrictions": [],
+  "enrollmentRestrictions": [
+    "enrollment/RESTR-Bloquer-Android-Administrateur.json",
+    "enrollment/RESTR-Bloquer-Android-Enterprise.json"
+  ],
   "conditionalAccess": [
     "conditional-access/CA-MAM-01.json",
     "conditional-access/CA-MAM-02.json",
     "conditional-access/CA-MAM-03.json",
-    "conditional-access/CA-MAM-04.json"
+    "conditional-access/CA-MAM-04.json",
+    "conditional-access/CA-MAM-05.json"
   ]
 }

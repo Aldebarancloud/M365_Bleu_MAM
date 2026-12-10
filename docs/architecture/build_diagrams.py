@@ -300,7 +300,7 @@ def deployment(rules, sc):
     d.add('app', 'icon', 600, 120, 56, 57, 'GH-MAM-Deploy', 'identifiant fédéré', parent='ad', icon='azure2_identity_App_Registrations.svg')
     d.add('aad', 'icon', 740, 120, 56, 51, 'Jeton Graph', 'permissions\napplication', parent='ad', icon='azure2_identity_Azure_Active_Directory.svg')
     d.add('adm', 'container', 880, 70, 280, 200, 'Poste d\'administration')
-    d.add('ps', 'icon', 988, 120, 64, 51, 'Deploy-Mam.ps1', 'PowerShell 7\nConnect-MgGraph', parent='adm', icon='azure2_general_Powershell.svg')
+    d.add('ps', 'icon', 988, 120, 64, 51, 'Deploy-Mam.ps1', 'PowerShell 7\nConnect-MgGraph\n(Bleu : BleuCloud)', parent='adm', icon='azure2_general_Powershell.svg')
 
     d.add('graph', 'bar', 40, 330, 1120, 56, 'Microsoft Graph', 'Global : graph.microsoft.com   ·   Bleu : graph.svc.sovcloud.fr   ·   v1.0 et beta')
 
@@ -318,7 +318,7 @@ def deployment(rules, sc):
     d.edge('e2', 'app', 'aad', 'échange', s=(1, .5), t=(0, .5))
     d.edge('e3', 'aad', 'graph', 'jeton', s=(.5, 1), t=((768 - 40) / 1120, 0), sd=(0, 58), ly=300)
     d.edge('e4', 'wf', 'graph', 'appels REST', s=(.5, 1), t=((325 - 40) / 1120, 0), ly=300)
-    d.edge('e5', 'ps', 'graph', 'SDK Graph', s=(.5, 1), t=((1020 - 40) / 1120, 0), sd=(0, 58), ly=300)
+    d.edge('e5', 'ps', 'graph', 'SDK Graph', s=(.5, 1), t=((1020 - 40) / 1120, 0), sd=(0, 74), ly=305)
     for i, t in enumerate(('grp', 'app_p', 'enr', 'ca')):
         c = d.cell(t)
         rel = (c['x'] + c['w'] / 2 - 40) / 1120

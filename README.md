@@ -69,7 +69,7 @@ Sources modifiables dans draw.io : [`docs/architecture/*.drawio`](docs/architect
 
 ## Utilisation en ligne de commande
 
-Prérequis : PowerShell 7.2 ou plus récent, et le module `Microsoft.Graph.Authentication` pour les modes `Existing` et `Interactive`.
+Prérequis : PowerShell 7.2 ou plus récent, et le module `Microsoft.Graph.Authentication` **2.36.1 ou plus récent** pour les modes `Existing` et `Interactive` (il intègre l'environnement `BleuCloud`).
 
 ```powershell
 # 1. Vérifier le tenant (lecture seule)
@@ -82,7 +82,16 @@ Prérequis : PowerShell 7.2 ou plus récent, et le module `Microsoft.Graph.Authe
 ./scripts/Deploy-Mam.ps1 -ProfileName ios-uniquement -TenantId <tenant-id> -Cloud Bleu -Auth Existing -Apply
 ```
 
-`-Cloud` : `Global` (Microsoft 365 public) ou `Bleu`.
+`-Cloud` : `Global` (Microsoft 365 public) ou `Bleu` (synonyme accepté : `BleuCloud`).
+
+Sur Bleu, la session Graph s'ouvre avec l'environnement **`BleuCloud`** et une application inscrite dans le tenant : l'application Microsoft Graph PowerShell par défaut n'y est pas disponible.
+
+```powershell
+# Session réutilisée ensuite par -Auth Existing
+Connect-MgGraph -Environment BleuCloud -TenantId <tenant-id> -ClientId <application-id>
+```
+
+En mode `Existing`, le script vérifie que la session ouverte vise bien le cloud demandé. En mode `Interactive` sur Bleu, `-ClientId` est obligatoire.
 
 Modes d'authentification (`-Auth`) :
 - `Existing` : session `Connect-MgGraph` déjà ouverte ;
@@ -137,6 +146,7 @@ Les vérifications dépendent du profil de la branche :
 ## Points d'attention
 
 - **Bleu** :
+  - environnement Graph PowerShell : `BleuCloud` ;
   - Graph répond sur `https://graph.svc.sovcloud.fr` ;
   - l'authentification se fait sur `https://login.sovcloud-identity.fr` ;
   - la console Intune est `https://intune.sovcloud.fr`.

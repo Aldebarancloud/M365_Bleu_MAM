@@ -9,7 +9,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$TenantId,
-    [ValidateSet('Global', 'Bleu')][string]$Cloud = 'Bleu',
+    [ValidateSet('Global', 'Bleu', 'BleuCloud')][string]$Cloud = 'Bleu',
     [ValidateSet('Existing', 'Interactive', 'ClientSecret', 'FederatedGitHub', 'AccessToken')][string]$Auth = 'Existing',
     [string]$ClientId,
     [securestring]$ClientSecret

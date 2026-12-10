@@ -16,7 +16,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$TenantId,
-    [ValidateSet('Global', 'Bleu')][string]$Cloud = 'Global',
+    [ValidateSet('Global', 'Bleu', 'BleuCloud')][string]$Cloud = 'Global',
     [ValidateSet('Existing', 'Interactive', 'ClientSecret', 'FederatedGitHub', 'AccessToken')][string]$Auth = 'Interactive',
     [string]$ClientId,
     [securestring]$ClientSecret,

@@ -33,10 +33,12 @@ La traduction de cette logique en règles concrètes est décrite dans [04 — C
 
 Points de terminaison d'administration utilisés par le dépôt :
 
-| Cloud | Graph | Authentification |
-| --- | --- | --- |
-| Global | `https://graph.microsoft.com` | `https://login.microsoftonline.com` |
-| Bleu | `https://graph.svc.sovcloud.fr` | `https://login.sovcloud-identity.fr` |
+| Cloud | Environnement Graph PowerShell | Graph | Authentification |
+| --- | --- | --- | --- |
+| Global | `Global` | `https://graph.microsoft.com` | `https://login.microsoftonline.com` |
+| Bleu | `BleuCloud` | `https://graph.svc.sovcloud.fr` | `https://login.sovcloud-identity.fr` |
+
+Sur Bleu, `Connect-MgGraph -Environment BleuCloud` exige une application inscrite dans le tenant (`-ClientId`) et le module Microsoft.Graph.Authentication 2.36.1 ou plus récent.
 
 Pour un LLD réseau de production, confirmer sur les référentiels du fournisseur les URL et endpoints applicatifs du cloud cible, les proxys, le DNS, le TLS et les flux sortants.
 
